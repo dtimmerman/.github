@@ -30,7 +30,13 @@ jobs:
                 jq -n --arg title "$TEST_TITLE" --argjson flagged "${FLAGGED:-false}" \
                   '{title:$title,node_id:"fixture",comments:(if $flagged then 1 else 0 end),labels:(if $flagged then ["needs-namespace"] else [] end)}' ;;
             graphql)
-                printf '%s\n' '{"pageInfo":{"hasNextPage":false},"previous":{"id":7,"body":"<!-- project-pilot:issue-title --> Old warning"}}' ;;
+                # gh applies the workflow's --jq expression to the raw GraphQL response.
+                jq -n '{data:{node:{comments:{
+                  pageInfo:{hasNextPage:false},
+                  nodes:[
+                    {fullDatabaseId:6,body:"<!-- project-pilot:issue-title --> User text",author:{__typename:"User",login:"example"}},
+                    {fullDatabaseId:7,body:"<!-- project-pilot:issue-title --> Old warning",author:{__typename:"Bot",login:"github-actions"}}
+                  ]}}}}' | jq -c "${!#}" ;;
             -X) printf '%s\n' "$*" >> "$RUNNER_TEMP/writes" ;;
             *) exit 1 ;;
           esac
